@@ -5,12 +5,12 @@ Chart.defaults.font.family = "'Poppins', sans-serif";
 let currentMes = 'Total';
 let currentDestino = 'General';
 const TOTAL_AFILIADOS = 129302;
-const MESES_ORDEN = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre'];
+const MESES_ORDEN = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre'];
 const UMBRAL_ALERTA = 450;
 // Meses con órdenes cargadas (ord>0): el promedio consultas/derivación se calcula solo sobre ellos
 const MESES_CON_ORD = new Set();
 
-// ─── DATOS EXACTOS (fuente: archivos 26-01 al 26-10.xlsx) ────────────────────
+// ─── DATOS EXACTOS (fuente: archivos 26-01 al 26-11.xlsx) ────────────────────
 const dataEstricta = [
     // ── ENERO (total=740) Amb=622 Int=115 Tele=5 | LR=687 CBA=53 ──
     { mes:'Enero', region:'Córdoba', inst:'Centro Kuspide',                     amb:2,   int:0,   tele:0, ord:0    },
@@ -165,6 +165,20 @@ const dataEstricta = [
     { mes:'Octubre', region:'Buenos Aires', inst:'Hospital Garrahan', amb:1, int:1, tele:0, ord:0 },
     { mes:'Octubre', region:'Buenos Aires', inst:'Hospital Italiano', amb:7, int:0, tele:1, ord:0 },
     { mes:'Octubre', region:'Buenos Aires', inst:'Sanatorio Guemes', amb:1, int:1, tele:0, ord:0 },
+
+    // ── NOVIEMBRE (total=763) Amb=599 (incl. 20 solo estudios) Int=162 Tele=2 | LR=651 CBA=112 | fuente 26-11.xlsx ──
+    { mes:'Noviembre', region:'Córdoba', inst:'Clinica de Ojos Reyes-Giobellina', amb:68, int:3, tele:0, ord:0 },
+    { mes:'Noviembre', region:'Córdoba', inst:'Clínica Velez Sarsfield', amb:40, int:14, tele:0, ord:0 },
+    { mes:'Noviembre', region:'Córdoba', inst:'Fecundart', amb:2, int:0, tele:0, ord:0 },
+    { mes:'Noviembre', region:'Córdoba', inst:'Hospital Privado', amb:289, int:91, tele:2, ord:0 },
+    { mes:'Noviembre', region:'Córdoba', inst:'Instituto Oulton', amb:81, int:6, tele:0, ord:0 },
+    { mes:'Noviembre', region:'Córdoba', inst:'Instituto Radioterapia', amb:2, int:2, tele:0, ord:0 },
+    { mes:'Noviembre', region:'Córdoba', inst:'Nascentis', amb:3, int:0, tele:0, ord:0 },
+    { mes:'Noviembre', region:'Córdoba', inst:'Sanatorio Allende', amb:95, int:31, tele:0, ord:0 },
+    { mes:'Noviembre', region:'Córdoba', inst:'Sanatorio Mayo', amb:13, int:8, tele:0, ord:0 },
+    { mes:'Noviembre', region:'Córdoba', inst:'Sanatorio Morra', amb:2, int:2, tele:0, ord:0 },
+    { mes:'Noviembre', region:'Buenos Aires', inst:'Hospital Alemán', amb:0, int:3, tele:0, ord:0 },
+    { mes:'Noviembre', region:'Buenos Aires', inst:'Hospital Italiano', amb:4, int:2, tele:0, ord:0 },
 ];
 
 // ─── ORIGEN: derivaciones por sede (fuente exacta detalle xlsx) ──────────────
@@ -178,6 +192,7 @@ const origenData = {
     'Agosto': { lr: 693, cba: 144, total: 837 },
     'Septiembre': { lr: 774, cba: 150, sin: 9, total: 933 },
     'Octubre': { lr: 855, cba: 116, total: 971 },
+    'Noviembre': { lr: 651, cba: 112, total: 763 },
 };
 
 // ─── ACTIVIDAD DIARIA POR MES (fuente exacta detalle xlsx) ───────────────────
@@ -289,6 +304,15 @@ const actividadDiaria = {
         {d:'26/10 Lun',v:32},{d:'27/10 Mar',v:51},{d:'28/10 Mié',v:46},{d:'29/10 Jue',v:19},
         {d:'30/10 Vie',v:44},{d:'31/10 Sáb',v:2},
     ],
+    'Noviembre': [
+        {d:'01/11 Dom',v:18},{d:'02/11 Lun',v:54},{d:'03/11 Mar',v:41},{d:'04/11 Mié',v:26},
+        {d:'05/11 Jue',v:23},{d:'06/11 Vie',v:36},{d:'07/11 Sáb',v:1},{d:'08/11 Dom',v:2},
+        {d:'09/11 Lun',v:13},{d:'10/11 Mar',v:3},{d:'11/11 Mié',v:74},{d:'12/11 Jue',v:19},
+        {d:'13/11 Vie',v:38},{d:'16/11 Lun',v:59},{d:'17/11 Mar',v:47},{d:'18/11 Mié',v:33},
+        {d:'19/11 Jue',v:33},{d:'20/11 Vie',v:30},{d:'21/11 Sáb',v:1},{d:'22/11 Dom',v:1},
+        {d:'23/11 Lun',v:25},{d:'24/11 Mar',v:28},{d:'25/11 Mié',v:25},{d:'26/11 Jue',v:33},
+        {d:'27/11 Vie',v:32},{d:'29/11 Dom',v:3},{d:'30/11 Lun',v:65},
+    ],
 };
 
 // ─── DIAGNÓSTICOS EXACTOS (fuente: detalle xlsx) ─────────────────────────────
@@ -304,9 +328,10 @@ const diagData = {
     'Mayo':    null,
     'Junio':   { onco:133, trauma:55,  nefro:39,  oftalmo:49,  gineco:49,  gastro:40,  neuro:26,  cardio:26,  total:693  },
     // Ago–Oct: clasificación por palabras clave sobre la columna DIAGNÓSTICO del Detalle; "Otras" absorbe lo no categorizado y las filas sin dx
-    'Agosto': { onco:212, trauma:82, nefro:104, oftalmo:85, gineco:41, gastro:57, neuro:40, cardio:50, total:837 },
+    'Agosto': { onco:212, trauma:82, nefro:106, oftalmo:85, gineco:41, gastro:57, neuro:40, cardio:50, total:837 },
     'Septiembre': { onco:195, trauma:116, nefro:93, oftalmo:93, gineco:55, gastro:69, neuro:51, cardio:50, total:933 },
-    'Octubre': { onco:204, trauma:121, nefro:96, oftalmo:90, gineco:37, gastro:64, neuro:48, cardio:46, total:971 },
+    'Octubre': { onco:204, trauma:121, nefro:97, oftalmo:90, gineco:37, gastro:64, neuro:48, cardio:46, total:971 },
+    'Noviembre': { onco:129, trauma:81, nefro:63, oftalmo:52, gineco:33, gastro:40, neuro:34, cardio:39, total:763 },
 };
 
 dataEstricta.forEach(d => { if (d.ord>0) MESES_CON_ORD.add(d.mes); });
@@ -841,11 +866,11 @@ const costosCat = [
     ['Agosto','A','cardio','',12],
     ['Agosto','A','gastro','',10],
     ['Agosto','A','gineco','',18],
-    ['Agosto','A','nefro','',15],
+    ['Agosto','A','nefro','',16],
     ['Agosto','A','neuro','',16],
     ['Agosto','A','oftalmo','',16],
     ['Agosto','A','onco','',32],
-    ['Agosto','A','otras','',40],
+    ['Agosto','A','otras','',39],
     ['Agosto','A','trauma','',22],
     ['Agosto','B','cardio','',4],
     ['Agosto','B','gastro','',1],
@@ -858,11 +883,11 @@ const costosCat = [
     ['Agosto','C','cardio','',16],
     ['Agosto','C','gastro','',20],
     ['Agosto','C','gineco','',9],
-    ['Agosto','C','nefro','',62],
+    ['Agosto','C','nefro','',63],
     ['Agosto','C','neuro','',14],
     ['Agosto','C','oftalmo','',46],
     ['Agosto','C','onco','',100],
-    ['Agosto','C','otras','',90],
+    ['Agosto','C','otras','',89],
     ['Agosto','C','trauma','',31],
     ['Agosto','C2','cardio','',1],
     ['Agosto','C2','gastro','',2],
@@ -975,11 +1000,11 @@ const costosCat = [
     ['Octubre','A','cardio','',18],
     ['Octubre','A','gastro','',26],
     ['Octubre','A','gineco','',15],
-    ['Octubre','A','nefro','',32],
+    ['Octubre','A','nefro','',33],
     ['Octubre','A','neuro','',20],
     ['Octubre','A','oftalmo','',17],
     ['Octubre','A','onco','',60],
-    ['Octubre','A','otras','',96],
+    ['Octubre','A','otras','',95],
     ['Octubre','A','trauma','',43],
     ['Octubre','B','cardio','',1],
     ['Octubre','B','gastro','',3],
@@ -1035,6 +1060,68 @@ const costosCat = [
     ['Octubre','E','otras','B',8],
     ['Octubre','E','trauma','',19],
     ['Octubre','E','trauma','B',7],
+    // Noviembre
+    ['Noviembre','T','neuro','',1],
+    ['Noviembre','T','onco','',1],
+    ['Noviembre','A','cardio','',16],
+    ['Noviembre','A','gastro','',10],
+    ['Noviembre','A','gineco','',14],
+    ['Noviembre','A','nefro','',31],
+    ['Noviembre','A','neuro','',17],
+    ['Noviembre','A','oftalmo','',14],
+    ['Noviembre','A','onco','',41],
+    ['Noviembre','A','otras','',96],
+    ['Noviembre','A','trauma','',23],
+    ['Noviembre','B','gastro','',1],
+    ['Noviembre','B','gineco','',4],
+    ['Noviembre','B','onco','',9],
+    ['Noviembre','B','otras','',10],
+    ['Noviembre','B','trauma','',1],
+    ['Noviembre','C','cardio','',15],
+    ['Noviembre','C','gastro','',11],
+    ['Noviembre','C','gineco','',7],
+    ['Noviembre','C','nefro','',19],
+    ['Noviembre','C','neuro','',6],
+    ['Noviembre','C','oftalmo','',19],
+    ['Noviembre','C','onco','',40],
+    ['Noviembre','C','otras','',95],
+    ['Noviembre','C','trauma','',21],
+    ['Noviembre','C2','gastro','',3],
+    ['Noviembre','C2','gineco','',3],
+    ['Noviembre','C2','nefro','',4],
+    ['Noviembre','C2','neuro','',1],
+    ['Noviembre','C2','oftalmo','',5],
+    ['Noviembre','C2','onco','',6],
+    ['Noviembre','C2','otras','',17],
+    ['Noviembre','C2','trauma','',18],
+    ['Noviembre','D','nefro','',1],
+    ['Noviembre','D','oftalmo','',12],
+    ['Noviembre','D','onco','',1],
+    ['Noviembre','D','otras','',6],
+    ['Noviembre','D','trauma','',2],
+    ['Noviembre','F','cardio','',2],
+    ['Noviembre','F','gastro','',2],
+    ['Noviembre','F','gastro','S',1],
+    ['Noviembre','F','nefro','',2],
+    ['Noviembre','F','neuro','',6],
+    ['Noviembre','F','onco','',10],
+    ['Noviembre','F','otras','',23],
+    ['Noviembre','F','trauma','',2],
+    ['Noviembre','E','cardio','',3],
+    ['Noviembre','E','cardio','B',3],
+    ['Noviembre','E','gastro','',8],
+    ['Noviembre','E','gastro','B',4],
+    ['Noviembre','E','gineco','',2],
+    ['Noviembre','E','gineco','B',3],
+    ['Noviembre','E','nefro','',5],
+    ['Noviembre','E','nefro','B',1],
+    ['Noviembre','E','neuro','',3],
+    ['Noviembre','E','oftalmo','',2],
+    ['Noviembre','E','onco','',21],
+    ['Noviembre','E','otras','',42],
+    ['Noviembre','E','otras','B',3],
+    ['Noviembre','E','trauma','',9],
+    ['Noviembre','E','trauma','B',5],
 ];
 const costosInst = [
     // Agosto
@@ -1189,6 +1276,55 @@ const costosInst = [
     ['Octubre','E','Sanatorio Allende',19],
     ['Octubre','E','Sanatorio Guemes',1],
     ['Octubre','E','Sanatorio Mayo',2],
+    // Noviembre
+    ['Noviembre','T','Hospital Privado',2],
+    ['Noviembre','A','Clinica de Ojos Reyes-Giobellina',18],
+    ['Noviembre','A','Clínica Velez Sarsfield',11],
+    ['Noviembre','A','Hospital Italiano',2],
+    ['Noviembre','A','Hospital Privado',150],
+    ['Noviembre','A','Instituto Oulton',31],
+    ['Noviembre','A','Nascentis',1],
+    ['Noviembre','A','Sanatorio Allende',44],
+    ['Noviembre','A','Sanatorio Mayo',5],
+    ['Noviembre','B','Hospital Privado',2],
+    ['Noviembre','B','Instituto Oulton',20],
+    ['Noviembre','B','Sanatorio Allende',3],
+    ['Noviembre','C','Clinica de Ojos Reyes-Giobellina',30],
+    ['Noviembre','C','Clínica Velez Sarsfield',29],
+    ['Noviembre','C','Fecundart',2],
+    ['Noviembre','C','Hospital Italiano',2],
+    ['Noviembre','C','Hospital Privado',97],
+    ['Noviembre','C','Instituto Oulton',24],
+    ['Noviembre','C','Instituto Radioterapia',2],
+    ['Noviembre','C','Nascentis',2],
+    ['Noviembre','C','Sanatorio Allende',36],
+    ['Noviembre','C','Sanatorio Mayo',7],
+    ['Noviembre','C','Sanatorio Morra',2],
+    ['Noviembre','C2','Clinica de Ojos Reyes-Giobellina',5],
+    ['Noviembre','C2','Hospital Privado',35],
+    ['Noviembre','C2','Instituto Oulton',5],
+    ['Noviembre','C2','Sanatorio Allende',11],
+    ['Noviembre','C2','Sanatorio Mayo',1],
+    ['Noviembre','D','Clinica de Ojos Reyes-Giobellina',15],
+    ['Noviembre','D','Hospital Privado',5],
+    ['Noviembre','D','Instituto Oulton',1],
+    ['Noviembre','D','Sanatorio Allende',1],
+    ['Noviembre','F','Clínica Velez Sarsfield',8],
+    ['Noviembre','F','Hospital Alemán',1],
+    ['Noviembre','F','Hospital Privado',23],
+    ['Noviembre','F','Instituto Oulton',2],
+    ['Noviembre','F','Sanatorio Allende',8],
+    ['Noviembre','F','Sanatorio Mayo',4],
+    ['Noviembre','F','Sanatorio Morra',2],
+    ['Noviembre','E','Clinica de Ojos Reyes-Giobellina',3],
+    ['Noviembre','E','Clínica Velez Sarsfield',6],
+    ['Noviembre','E','Hospital Alemán',2],
+    ['Noviembre','E','Hospital Italiano',2],
+    ['Noviembre','E','Hospital Privado',68],
+    ['Noviembre','E','Instituto Oulton',4],
+    ['Noviembre','E','Instituto Radioterapia',2],
+    ['Noviembre','E','Sanatorio Allende',23],
+    ['Noviembre','E','Sanatorio Mayo',4],
 ];
 const costosOrig = [
     // Agosto
@@ -1236,6 +1372,19 @@ const costosOrig = [
     ['Octubre','F','LR',32],
     ['Octubre','E','CBA',28],
     ['Octubre','E','LR',103],
+    // Noviembre
+    ['Noviembre','T','LR',2],
+    ['Noviembre','A','CBA',13],
+    ['Noviembre','A','LR',249],
+    ['Noviembre','B','LR',25],
+    ['Noviembre','C','CBA',55],
+    ['Noviembre','C','LR',178],
+    ['Noviembre','C2','LR',57],
+    ['Noviembre','D','LR',22],
+    ['Noviembre','F','CBA',13],
+    ['Noviembre','F','LR',35],
+    ['Noviembre','E','CBA',31],
+    ['Noviembre','E','LR',83],
 ];
 
 const costosMeses = () => MESES_ORDEN.filter(m => costosCat.some(r => r[0]===m));
